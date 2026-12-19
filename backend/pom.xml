@@ -12,7 +12,7 @@
     <groupId>com.interviewai</groupId>
     <artifactId>interviewai-backend</artifactId>
     <version>1.0.0</version>
-    <name>InterviewAI</name>
+    <name>Skillora</name>
     <description>Intelligent AI Interview Platform with Java Spring Boot, MySQL &amp; Gemini AI</description>
 
     <properties>

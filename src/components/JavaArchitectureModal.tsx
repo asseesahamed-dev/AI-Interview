@@ -35,7 +35,7 @@ export const JavaArchitectureModal: React.FC<JavaArchitectureModalProps> = ({
 
   const codeSnippets: Record<string, string> = {
     overview: `// ==========================================
-// INTERVIEWAI - SYSTEM ARCHITECTURE
+// SKILLORA - SYSTEM ARCHITECTURE
 // Java 17+ • Spring Boot 3.x • MySQL 8 • Gemini AI
 // ==========================================
 

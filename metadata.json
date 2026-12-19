@@ -1,5 +1,5 @@
 {
-  "name": "InterviewAI — Intelligent AI Interview Platform",
+  "name": "Skillora — Intelligent AI Interview Platform",
   "description": "Practice smarter. Interview better. Experience realistic technical interviews powered by AI with real-time adaptive questioning, comprehensive scoring, and performance analytics.",
   "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

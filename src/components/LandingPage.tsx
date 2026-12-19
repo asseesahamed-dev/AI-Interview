@@ -387,7 +387,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-slate-400">
             <Bot className="w-4 h-4 text-indigo-400" />
-            <span className="font-semibold text-slate-200">InterviewAI</span> — Intelligent AI Interview Platform
+            <span className="font-semibold text-slate-200">Skillora</span> — Intelligent AI Interview Platform
           </div>
           <div className="text-slate-400">
             Practice smarter. Interview better. • Built for placement, portfolio & production.

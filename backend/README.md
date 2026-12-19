@@ -1,4 +1,4 @@
-# InterviewAI — Intelligent AI Interview Platform
+# Skillora — Intelligent AI Interview Platform
 > **"Practice smarter. Interview better."**
 
 A full-stack, enterprise-grade AI technical interview simulation platform built with **Java 17+, Spring Boot 3.x, Hibernate / JPA, MySQL, Spring Security (BCrypt), and Google Gemini AI**.

@@ -75,7 +75,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'alex@interviewai.dev', password: 'password123' })
+        body: JSON.stringify({ email: 'alex@skillora.dev', password: 'password123' })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Login failed');
@@ -106,7 +106,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <Lock className="w-6 h-6" />
           </div>
           <h3 className="text-xl font-bold text-white">
-            {tab === 'login' ? 'Sign in to InterviewAI' : 'Create Candidate Account'}
+            {tab === 'login' ? 'Sign in to Skillora' : 'Create Candidate Account'}
           </h3>
           <p className="text-xs text-slate-400 mt-1">
             {tab === 'login' ? 'Continue your preparation and view analytics' : 'Join thousands of developers mastering interviews'}

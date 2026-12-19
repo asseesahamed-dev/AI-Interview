@@ -1,18 +1,69 @@
-import express, { Request, Response } from 'express';
-import { createServer as createViteServer } from 'vite';
+import express from 'express';
+import type { Request, Response } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json());
 
 // Initialize Gemini SDK with modern official library
 const apiKey = process.env.GEMINI_API_KEY || '';
-const ai = apiKey ? new GoogleGenAI() : null;
+const ai = apiKey
+  ? new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    })
+  : null;
+
+async function callGeminiJson(
+  prompt: string,
+  schema: Record<string, unknown>,
+  thinkingLevel: 'minimal' | 'low' = 'minimal',
+  timeoutMs: number = 10000
+): Promise<string> {
+  if (!ai) {
+    throw new Error('Gemini API client is not initialized');
+  }
+
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const requestPromise = ai.interactions.create({
+      model: 'gemini-helium',
+      input: prompt,
+      store: false,
+      generation_config: {
+        thinking_level: thinkingLevel,
+      },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    });
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`Gemini request timed out after ${timeoutMs}ms`)),
+        timeoutMs
+      );
+    });
+
+    const interaction = await Promise.race([requestPromise, timeoutPromise]);
+    return interaction.output_text?.trim() || '{}';
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 // In-Memory Database Store mimicking Spring Boot JPA & MySQL Entities
 interface User {
@@ -97,7 +148,7 @@ const users: User[] = [
   {
     id: 1,
     name: 'Alex Rivera',
-    email: 'alex@interviewai.dev',
+    email: 'alex@skillora.dev',
     passwordHash: '$2a$10$w8.jE1kM2Tf34z8sR1XJq.98K1q4pZ.0wU', // BCrypt dummy
     createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
     targetRole: 'Senior Java Backend Engineer',
@@ -675,7 +726,17 @@ export async function generateUniqueQuestion({
   }
 
   if (ai) {
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    const questionSchema = {
+      type: 'object',
+      properties: {
+        question: { type: 'string' },
+        topic: { type: 'string' },
+        difficulty: { type: 'string' },
+      },
+      required: ['question', 'topic', 'difficulty'],
+    };
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const entropySeed = `seed-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
         const prompt = `You are a distinguished technical interviewer.
@@ -709,16 +770,8 @@ REQUIREMENTS:
   "difficulty": "${difficulty}"
 }`;
 
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            temperature: 0.90
-          }
-        });
-
-        const parsed = JSON.parse(response.text || '{}');
+        const rawText = await callGeminiJson(prompt, questionSchema, 'minimal', 8000);
+        const parsed = JSON.parse(rawText || '{}');
         const candidateText = (parsed.question || '').trim();
 
         if (candidateText && candidateText.length >= 15) {
@@ -738,10 +791,10 @@ REQUIREMENTS:
               difficulty: parsed.difficulty || difficulty
             };
           }
-          console.warn(`[InterviewAI] Question rejected due to duplicate detection (Attempt ${attempt}/3): "${candidateText}"`);
+          console.warn(`[Skillora] Question rejected due to duplicate detection (Attempt ${attempt}/2): "${candidateText}"`);
         }
       } catch (err) {
-        console.error(`[InterviewAI] AI question generation attempt ${attempt} error:`, err);
+        console.error(`[Skillora] AI question generation attempt ${attempt} error:`, err);
       }
     }
   }
@@ -1425,15 +1478,24 @@ Return ONLY valid JSON matching this schema:
   "betterInterviewAnswer": "A concise, upgraded version of how the candidate could articulate their answer in a real interview"
 }`;
 
-    const resp = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json'
-      }
-    });
+    const guideSchema = {
+      type: 'object',
+      properties: {
+        conceptExplanation: { type: 'string' },
+        perfectAnswer: { type: 'string' },
+        exampleCode: { type: 'string' },
+        exampleExplanation: { type: 'string' },
+        keyPoints: { type: 'array', items: { type: 'string' } },
+        candidateAnswer: { type: 'string' },
+        whatYouGotRight: { type: 'array', items: { type: 'string' } },
+        whatYouMissed: { type: 'array', items: { type: 'string' } },
+        betterInterviewAnswer: { type: 'string' },
+      },
+      required: ['conceptExplanation', 'perfectAnswer', 'keyPoints'],
+    };
 
-    const parsed = JSON.parse(resp.text?.trim() || '{}');
+    const rawGuide = await callGeminiJson(prompt, guideSchema, 'low', 12000);
+    const parsed = JSON.parse(rawGuide || '{}');
     if (parsed.conceptExplanation && parsed.perfectAnswer) {
       return {
         conceptExplanation: parsed.conceptExplanation,
@@ -1896,7 +1958,7 @@ app.get('/api/health', (req: Request, res: Response) => {
   res.json({
     status: 'UP',
     version: '1.0.0-PROD',
-    platform: 'InterviewAI Spring Boot & Express Gateway',
+    platform: 'Skillora Spring Boot & Express Gateway',
     geminiActive: !!process.env.GEMINI_API_KEY,
     database: 'MySQL & In-Memory JPA Synced'
   });
@@ -2145,15 +2207,26 @@ Return ONLY valid JSON matching this schema:
   "followUpQuestion": "string"
 }`;
 
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: evalPrompt,
-          config: {
-            responseMimeType: 'application/json'
-          }
-        });
+        const evalSchema = {
+          type: 'object',
+          properties: {
+            correctness: { type: 'number' },
+            technicalDepth: { type: 'number' },
+            relevance: { type: 'number' },
+            communication: { type: 'number' },
+            overallScore: { type: 'number' },
+            strengths: { type: 'array', items: { type: 'string' } },
+            missingConcepts: { type: 'array', items: { type: 'string' } },
+            incorrectPoints: { type: 'array', items: { type: 'string' } },
+            modelAnswer: { type: 'string' },
+            feedback: { type: 'string' },
+            followUpQuestion: { type: 'string' },
+          },
+          required: ['correctness', 'technicalDepth', 'relevance', 'communication', 'overallScore', 'feedback'],
+        };
 
-        const parsed = JSON.parse(response.text || '{}');
+        const rawEval = await callGeminiJson(evalPrompt, evalSchema, 'low', 12000);
+        const parsed = JSON.parse(rawEval || '{}');
         if (parsed.overallScore !== undefined) {
           let finalScore = !validation.isValid ? 0 : Math.max(0, Math.min(10, Number(parsed.overallScore) || 0));
           if (validation.hasNonsenseOrAbsurdClaims) {
@@ -2391,15 +2464,19 @@ Return ONLY valid JSON:
   "aiSummary": "A 2-3 sentence personalized evaluation of the candidate's performance, confidence, and readiness for a real-world interview."
 }`;
 
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: summaryPrompt,
-          config: {
-            responseMimeType: 'application/json'
-          }
-        });
+        const summarySchema = {
+          type: 'object',
+          properties: {
+            strengths: { type: 'array', items: { type: 'string' } },
+            areasToImprove: { type: 'array', items: { type: 'string' } },
+            recommendedTopics: { type: 'array', items: { type: 'string' } },
+            aiSummary: { type: 'string' },
+          },
+          required: ['strengths', 'areasToImprove', 'recommendedTopics', 'aiSummary'],
+        };
 
-        const parsed = JSON.parse(response.text || '{}');
+        const rawSummary = await callGeminiJson(summaryPrompt, summarySchema, 'minimal', 10000);
+        const parsed = JSON.parse(rawSummary || '{}');
         if (parsed.aiSummary) {
           reportSummary = {
             strengths: Array.isArray(parsed.strengths) ? parsed.strengths : reportSummary.strengths,
@@ -2486,18 +2563,35 @@ app.get('/api/performance', (req: Request, res: Response) => {
 });
 
 // -------------------------------------------------------------
-// VITE SPA MIDDLEWARE ATTACHMENT
+// STATIC PRODUCTION ASSETS OR VITE DEV MIDDLEWARE ATTACHMENT
 // -------------------------------------------------------------
 async function startServer() {
-  const vite = await createViteServer({
-    server: { middlewareMode: true },
-    appType: 'spa',
-  });
+  const distPath = path.join(__dirname, 'dist');
+  const distIndexPath = path.join(distPath, 'index.html');
+  const isProduction =
+    process.env.NODE_ENV === 'production' ||
+    Boolean(process.env.K_SERVICE) ||
+    process.env.npm_lifecycle_event === 'start';
 
-  app.use(vite.middlewares);
+  if (isProduction && fs.existsSync(distIndexPath)) {
+    app.use(express.static(distPath));
+    app.use((req: Request, res: Response, next) => {
+      if (req.path.startsWith('/api/')) {
+        return next();
+      }
+      res.sendFile(distIndexPath);
+    });
+  } else {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`InterviewAI Server running on http://0.0.0.0:${PORT}`);
+    console.log(`Skillora Server running on http://0.0.0.0:${PORT}`);
   });
 }
 

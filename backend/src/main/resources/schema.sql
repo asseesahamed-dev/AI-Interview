@@ -1,5 +1,5 @@
 -- ========================================================
--- InterviewAI Database Schema (MySQL 8.0+)
+-- Skillora Database Schema (MySQL 8.0+)
 -- ========================================================
 
 CREATE DATABASE IF NOT EXISTS interviewai_db;
@@ -74,4 +74,4 @@ CREATE TABLE IF NOT EXISTS answers (
 
 -- Initial Demo User Seed (Password: "password123" hashed with BCrypt)
 INSERT IGNORE INTO users (id, name, email, password_hash, target_role, bio)
-VALUES (1, 'Alex Rivera', 'alex@interviewai.dev', '$2a$10$w8.jE1kM2Tf34z8sR1XJq.98K1q4pZ.0wU3qE50z0pXfN9cW7K6G', 'Senior Java Backend Engineer', 'Software engineer passionate about distributed systems, microservices, and clean architecture.');
+VALUES (1, 'Alex Rivera', 'alex@skillora.dev', '$2a$10$w8.jE1kM2Tf34z8sR1XJq.98K1q4pZ.0wU3qE50z0pXfN9cW7K6G', 'Senior Java Backend Engineer', 'Software engineer passionate about distributed systems, microservices, and clean architecture.');

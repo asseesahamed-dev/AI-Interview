@@ -16,7 +16,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>({
     id: 1,
     name: 'Alex Rivera',
-    email: 'alex@interviewai.dev',
+    email: 'alex@skillora.dev',
     targetRole: 'Senior Java Backend Engineer'
   });
   const [isAuthOpen, setIsAuthOpen] = useState(false);

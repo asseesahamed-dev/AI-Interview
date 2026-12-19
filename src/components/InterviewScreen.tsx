@@ -486,7 +486,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-white text-sm sm:text-base">InterviewAI Active Session</span>
+              <span className="font-bold text-white text-sm sm:text-base">Skillora Active Session</span>
               <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 Live
               </span>
